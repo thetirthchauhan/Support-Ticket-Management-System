@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model Counter {
+  id  String @id @map("_id")
+  seq Int
+}
+
+model Role {
+  dbId  String @id @default(auto()) @map("_id") @db.ObjectId
+  id    Int    @unique
+  name  String @unique
+  users User[]
+}
+
+model User {
+  dbId      String   @id @default(auto()) @map("_id") @db.ObjectId
+  id        Int      @unique
+  name      String
+  email     String   @unique
+  password  String
+  roleId    Int
+  role      Role     @relation(fields: [roleId], references: [id])
+  createdAt DateTime @default(now())
+
+  createdTickets  Ticket[]          @relation("CreatedBy")
+  assignedTickets Ticket[]          @relation("AssignedTo")
+  comments        TicketComment[]
+  statusChanges   TicketStatusLog[]
+}
+
+model Ticket {
+  dbId         String   @id @default(auto()) @map("_id") @db.ObjectId
+  id           Int      @unique
+  title        String
+  description  String
+  status       String   @default("OPEN")
+  priority     String   @default("MEDIUM")
+  createdById  Int
+  createdBy    User     @relation("CreatedBy", fields: [createdById], references: [id])
+  assignedToId Int?
+  assignedTo   User?    @relation("AssignedTo", fields: [assignedToId], references: [id])
+  createdAt    DateTime @default(now())
+
+  comments   TicketComment[]
+  statusLogs TicketStatusLog[]
+}
+
+model TicketComment {
+  dbId      String   @id @default(auto()) @map("_id") @db.ObjectId
+  id        Int      @unique
+  ticketId  Int
+  ticket    Ticket   @relation(fields: [ticketId], references: [id])
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  comment   String
+  createdAt DateTime @default(now())
+}
+
+model TicketStatusLog {
+  dbId        String   @id @default(auto()) @map("_id") @db.ObjectId
+  id          Int      @unique
+  ticketId    Int
+  ticket      Ticket   @relation(fields: [ticketId], references: [id])
+  oldStatus   String
+  newStatus   String
+  changedById Int
+  changedBy   User     @relation(fields: [changedById], references: [id])
+  changedAt   DateTime @default(now())
+}
